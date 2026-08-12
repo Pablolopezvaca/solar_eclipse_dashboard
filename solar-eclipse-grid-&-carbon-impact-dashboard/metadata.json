@@ -1,0 +1,6 @@
+{
+  "name": "Solar Eclipse Grid & Carbon Impact Dashboard",
+  "description": "Interactive dashboard analyzing the August 12, 2026 total solar eclipse impact on solar radiation, PV power generation, and grid carbon intensity across Europe and Spain.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>August 12, 2026 Total Solar Eclipse — Grid & Carbon Impact Dashboard</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  
+  <!-- Tailwind Play CDN for standalone execution -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            solar: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Leaflet & Chart.js JS CDNs -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.com/npm/chart.js"></script>
+
+  <style>
+    body {
+      background-color: #0a0a0c;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0e12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    .custom-eclipse-marker {
+      background: transparent;
+      border: none;
+    }
+
+    .leaflet-container {
+      background: #0a0a0c !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0a0a0c] text-slate-100 flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Top Navigation Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="relative flex items-center justify-center w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8" stroke-width="2"/>
+            <path stroke-width="2" stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-slate-100 tracking-tight flex items-center gap-2">
+            August 12, 2026 Solar Eclipse
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40">
+              Path of Totality
+            </span>
+          </h1>
+          <p class="text-[11px] text-slate-400">Solar Irradiance, PV Generation Deficit & Grid Carbon Intensity Analyzer</p>
+        </div>
+      </div>
+
+      <!-- Controls Right -->
+      <div class="flex items-center gap-3">
+        <!-- Location Selector Dropdown -->
+        <div class="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl">
+          <label for="location-select" class="text-xs font-medium text-slate-400 hidden sm:inline">Location:</label>
+          <select id="location-select" class="bg-transparent text-xs font-semibold text-amber-400 focus:outline-none cursor-pointer">
+            <option value="a-coruna">A Coruña (100% Totality)</option>
+            <option value="oviedo">Oviedo / Gijón (100% Totality)</option>
+            <option value="santander">Santander (100% Totality)</option>
+            <option value="bilbao">Bilbao (100% Totality)</option>
+            <option value="valladolid">Valladolid (100% Totality)</option>
+            <option value="zaragoza">Zaragoza (100% Totality)</option>
+            <option value="madrid">Madrid (99.8% / North Totality)</option>
+            <option value="castellon">Castellón de la Plana (100% Totality)</option>
+            <option value="palma">Palma de Mallorca (100% Totality)</option>
+            <option value="reykjavik">Reykjavík, Iceland (100% Totality)</option>
+          </select>
+        </div>
+
+        <button id="btn-download-self" onclick="window.print()" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 transition-all">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Export Report
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-4">
+
+    <!-- KPI Cards Row -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <!-- KPI 1 -->
+      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/90 shadow-xl">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-400">
+          <span>Radiation Drop</span>
+          <span className="p-1 rounded bg-amber-500/10 text-amber-400 text-[10px]">W/m²</span>
+        </div>
+        <div class="flex items-baseline gap-1 my-1">
+          <span id="kpi-val-rad-drop" class="text-2xl sm:text-3xl font-bold font-mono text-amber-400">-0</span>
+          <span class="text-xs text-slate-400">W/m²</span>
+        </div>
+        <div class="text-[11px] text-slate-500 flex justify-between pt-2 border-t border-slate-800/60">
+          <span>Peak Deficit:</span>
+          <span id="kpi-peak-rad-drop" class="font-semibold text-amber-300">-0 W/m²</span>
+        </div>
+      </div>
+
+      <!-- KPI 2 -->
+      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/90 shadow-xl">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-400">
+          <span>PV Drop</span>
+          <span class="p-1 rounded bg-amber-500/10 text-amber-400 text-[10px]">%</span>
+        </div>
+        <div class="flex items-baseline gap-1 my-1">
+          <span id="kpi-val-pv-drop" class="text-2xl sm:text-3xl font-bold font-mono text-amber-400">-0%</span>
+        </div>
+        <div class="text-[11px] text-slate-500 flex justify-between pt-2 border-t border-slate-800/60">
+          <span>Max Reduction:</span>
+          <span id="kpi-peak-pv-drop" class="font-semibold text-amber-300">-0%</span>
+        </div>
+      </div>
+
+      <!-- KPI 3 -->
+      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/90 shadow-xl">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-400">
+          <span>Carbon Intensity</span>
+          <span class="p-1 rounded bg-red-500/10 text-red-400 text-[10px]">gCO₂/kWh</span>
+        </div>
+        <div class="flex items-baseline gap-1.5 my-1">
+          <span id="kpi-val-carbon" class="text-2xl sm:text-3xl font-bold font-mono text-red-400">125</span>
+          <span id="kpi-val-carbon-delta" class="text-xs font-semibold text-red-400 bg-red-500/20 px-1.5 py-0.5 rounded">+0</span>
+        </div>
+        <div class="text-[11px] text-slate-500 flex justify-between pt-2 border-t border-slate-800/60">
+          <span>Peak Surge:</span>
+          <span id="kpi-peak-carbon" class="font-semibold text-red-300">+0 gCO₂/kWh</span>
+        </div>
+      </div>
+
+      <!-- KPI 4 -->
+      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/90 shadow-xl">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-400">
+          <span>Thermal Gas Backup</span>
+          <span class="p-1 rounded bg-orange-500/10 text-orange-400 text-[10px]">MW</span>
+        </div>
+        <div class="flex items-baseline gap-1 my-1">
+          <span id="kpi-val-thermal" class="text-2xl sm:text-3xl font-bold font-mono text-orange-400">+0</span>
+          <span class="text-xs text-slate-400">MW</span>
+        </div>
+        <div class="text-[11px] text-slate-500 flex justify-between pt-2 border-t border-slate-800/60">
+          <span>Extra Daily CO₂:</span>
+          <span id="kpi-extra-co2" class="font-semibold text-orange-300">+0 Tons</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Workspace: Map & Side Analytics Panel -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[580px]">
+      
+      <!-- Left Column: Interactive Map (7 cols) -->
+      <div class="lg:col-span-7 h-full relative rounded-2xl overflow-hidden border border-slate-800/90 shadow-2xl bg-slate-950">
+        <div id="leaflet-map" class="w-full h-full"></div>
+        
+        <!-- Map Badge Overlay -->
+        <div class="absolute top-4 left-4 z-[400] px-3.5 py-2 rounded-xl bg-slate-950/85 border border-slate-800 backdrop-blur-md text-xs font-semibold text-slate-300 flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></div>
+          Totality Corridor & Observation Nodes
+        </div>
+      </div>
+
+      <!-- Right Column: Floating Analytics & Chart Side Panel (5 cols) -->
+      <div class="lg:col-span-5 h-full flex flex-col gap-3">
+        <!-- Chart Container -->
+        <div class="flex-1 p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 shadow-2xl backdrop-blur-md flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h2 class="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                Solar Radiation vs Carbon Intensity
+              </h2>
+              <p class="text-[11px] text-slate-400">Diurnal impact curve for August 12, 2026</p>
+            </div>
+            <div id="location-badge" class="text-xs font-semibold font-mono text-amber-400 px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30">
+              A Coruña
+            </div>
+          </div>
+
+          <!-- Canvas for Chart.js -->
+          <div class="relative flex-1 w-full min-h-[220px]">
+            <canvas id="eclipseChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Energy Generation Mix Bar -->
+        <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800/90 shadow-2xl backdrop-blur-md space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-300">Regional Power Supply Mix</span>
+            <span id="mix-total-mw" class="font-mono text-slate-400">Total: 8,400 MW</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-950 overflow-hidden flex border border-slate-800">
+            <div id="bar-solar" class="bg-amber-400 transition-all duration-300" style="width: 25%"></div>
+            <div id="bar-gas" class="bg-red-500 transition-all duration-300" style="width: 20%"></div>
+            <div id="bar-wind" class="bg-cyan-400 transition-all duration-300" style="width: 25%"></div>
+            <div id="bar-hydro" class="bg-blue-500 transition-all duration-300" style="width: 15%"></div>
+            <div id="bar-nuclear" class="bg-emerald-500 transition-all duration-300" style="width: 15%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] text-slate-400 pt-1">
+            <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Solar</span>
+            <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Gas (CCGT)</span>
+            <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span> Wind</span>
+            <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Hydro</span>
+            <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Nuclear</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Time Scrubber Controls -->
+    <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 shadow-2xl backdrop-blur-md space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button id="btn-play" class="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all shadow-lg shadow-amber-500/30">
+            <svg id="play-icon" class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button id="btn-peak" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700">
+            Jump to Peak (20:00)
+          </button>
+          <span id="phase-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            Totality Phase
+          </span>
+        </div>
+
+        <div class="text-right">
+          <div class="text-xs text-slate-400 font-mono">August 12, 2026</div>
+          <div class="text-xl font-bold font-mono text-amber-400">
+            <span id="time-display">20:00</span> <span class="text-xs font-sans text-slate-400">CEST</span>
+          </div>
+        </div>
+      </div>
+
+      <input id="time-slider" type="range" min="0" max="23" value="20" class="w-full h-2.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500 focus:outline-none" />
+
+      <div class="flex justify-between text-[10px] font-mono text-slate-500">
+        <span>00:00</span>
+        <span>06:00</span>
+        <span>12:00</span>
+        <span class="text-amber-400 font-bold">19:30 C1</span>
+        <span class="text-amber-400 font-bold bg-amber-500/20 px-1 rounded">20:28 Totality</span>
+        <span class="text-amber-400 font-bold">21:15 C4</span>
+        <span>23:00</span>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/60 bg-slate-950/80 py-4 text-center text-xs text-slate-500">
+    <p>August 12, 2026 European Total Solar Eclipse | Energy Sustainability & Grid Analytics | Developed by Pablo Isaac López Vaca - Data-Driven Sustainability</p>
+  </footer>
+
+  <!-- JavaScript Engine -->
+  <script>
+    // Locations Dataset
+    const LOCATIONS = [
+      { id: 'a-coruna', name: 'A Coruña', lat: 43.36, lng: -8.41, totalityCEST: '20:27', installedPV: 1250, maxObs: 1.0 },
+      { id: 'oviedo', name: 'Oviedo / Gijón', lat: 43.36, -5.85, totalityCEST: '20:27', installedPV: 950, maxObs: 1.0 },
+      { id: 'santander', name: 'Santander', lat: 43.46, -3.80, totalityCEST: '20:28', installedPV: 800, maxObs: 1.0 },
+      { id: 'bilbao', name: 'Bilbao', lat: 43.26, -2.93, totalityCEST: '20:28', installedPV: 1100, maxObs: 1.0 },
+      { id: 'valladolid', name: 'Valladolid', lat: 41.65, -4.72, totalityCEST: '20:28', installedPV: 3200, maxObs: 1.0 },
+      { id: 'zaragoza', name: 'Zaragoza', lat: 41.65, -0.88, totalityCEST: '20:29', installedPV: 4100, maxObs: 1.0 },
+      { id: 'madrid', name: 'Madrid', lat: 40.41, -3.70, totalityCEST: '20:29', installedPV: 2800, maxObs: 0.998 },
+      { id: 'castellon', name: 'Castellón de la Plana', lat: 39.98, -0.03, totalityCEST: '20:30', installedPV: 2400, maxObs: 1.0 },
+      { id: 'palma', name: 'Palma de Mallorca', lat: 39.56, 2.65, totalityCEST: '20:31', installedPV: 750, maxObs: 1.0 },
+      { id: 'reykjavik', name: 'Reykjavík', lat: 64.14, -21.94, totalityCEST: '19:48', installedPV: 120, maxObs: 1.0 },
+    ];
+
+    let currentLocation = LOCATIONS[0];
+    let selectedHour = 20;
+    let isPlaying = false;
+    let playInterval = null;
+    let forecastCache = {};
+
+    let map = null;
+    let chart = null;
+    let markersMap = {};
+
+    // Physics Engine Calculation
+    function calculateObscuration(lat, lng, hour, maxObs) {
+      const peakHour = 20.47 + (lng + 3.7) * 0.035;
+      const windowHours = 0.9;
+      const diff = Math.abs(hour - peakHour);
+      if (diff >= windowHours) return 0.0;
+      const norm = (diff / windowHours) * (Math.PI / 2);
+      return Math.max(0, Math.min(1.0, Math.pow(Math.cos(norm), 1.2) * maxObs));
+    }
+
+    function calculateBaselineSolar(lat, lng, hour) {
+      const solarNoon = 14.25 - (lng / 15.0);
+      const hourAngle = (hour - solarNoon) * (Math.PI / 12);
+      const declination = 15.0 * (Math.PI / 180);
+      const latRad = lat * (Math.PI / 180);
+      const sinElev = Math.sin(latRad) * Math.sin(declination) + Math.cos(latRad) * Math.cos(declination) * Math.cos(hourAngle);
+      if (sinElev <= 0) return 0;
+      return Math.max(0, Math.round(920 * Math.sin(sinElev * 0.9)));
+    }
+
+    function generateLocationData(loc, apiHourly) {
+      const hourly = [];
+      let maxRadDrop = 0, maxPvDrop = 0, maxCarbonInc = 0, extraCo2 = 0;
+
+      for (let h = 0; h < 24; h++) {
+        let expectedDni = apiHourly?.direct_normal_irradiance?.[h] || calculateBaselineSolar(loc.lat, loc.lng, h);
+        const obs = calculateObscuration(loc.lat, loc.lng, h, loc.maxObs);
+        const actualDni = Math.round(expectedDni * (1.0 - obs));
+        const radDrop = Math.max(0, expectedDni - actualDni);
+        const pvDropPct = expectedDni > 5 ? Math.min(100, Math.round((radDrop / expectedDni) * 100)) : 0;
+
+        const baseCarbon = 125 + Math.round((1.0 - (expectedDni / 900)) * 40);
+        const solarMW = Math.round((actualDni / 850) * loc.installedPV);
+        const expectedSolarMW = Math.round((expectedDni / 850) * loc.installedPV);
+        const lostSolarMW = Math.max(0, expectedSolarMW - solarMW);
+        const thermalBackupMW = lostSolarMW;
+
+        const thermalFraction = loc.installedPV > 0 ? lostSolarMW / loc.installedPV : 0;
+        const carbonInc = Math.round(thermalFraction * 260 * (obs > 0 ? 1 : 0));
+        const actualCarbon = baseCarbon + carbonInc;
+
+        extraCo2 += (lostSolarMW * 0.41);
+
+        if (radDrop > maxRadDrop) maxRadDrop = radDrop;
+        if (pvDropPct > maxPvDrop) maxPvDrop = pvDropPct;
+        if (carbonInc > maxCarbonInc) maxCarbonInc = carbonInc;
+
+        hourly.push({
+          hour: h,
+          timeLabel: `${h.toString().padStart(2, '0')}:00`,
+          expectedDni,
+          actualDni,
+          radDrop,
+          pvDropPct,
+          baseCarbon,
+          actualCarbon,
+          carbonInc,
+          solarMW,
+          lostSolarMW,
+          thermalBackupMW
+        });
+      }
+
+      return {
+        location: loc,
+        hourly,
+        maxRadDrop,
+        maxPvDrop,
+        maxCarbonInc,
+        extraCo2: Math.round(extraCo2)
+      };
+    }
+
+    // Fetch Open-Meteo or fallback
+    async function getForecast(loc) {
+      if (forecastCache[loc.id]) return forecastCache[loc.id];
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lng}&hourly=direct_normal_irradiance,temperature_2m,cloud_cover&start_date=2026-08-12&end_date=2026-08-12&timezone=Europe%2FMadrid`;
+      try {
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.hourly) {
+            const forecast = generateLocationData(loc, data.hourly);
+            forecastCache[loc.id] = forecast;
+            return forecast;
+          }
+        }
+      } catch (e) {
+        console.warn('Open-Meteo fallback triggered:', e);
+      }
+      const forecast = generateLocationData(loc);
+      forecastCache[loc.id] = forecast;
+      return forecast;
+    }
+
+    // Initialize Leaflet Map
+    function initMap() {
+      map = L.map('leaflet-map', {
+        center: [41.5, -2.5],
+        zoom: 6,
+        zoomControl: false,
+        attributionControl: false
+      });
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 19,
+        subdomains: 'abcd'
+      }).addTo(map);
+
+      // Totality Corridor Polygon
+      const polygon = [
+        [45.0, -10.5], [44.2, -6.5], [43.8, -3.5], [43.0, 0.0], [42.0, 3.0], [41.0, 5.5],
+        [39.0, 5.0], [38.2, 2.5], [39.2, -0.5], [40.2, -4.0], [40.8, -7.0], [42.2, -10.8], [45.0, -10.5]
+      ];
+      L.polygon(polygon, { color: '#f59e0b', weight: 1.5, fillColor: '#d97706', fillOpacity: 0.12, dashArray: '4, 4' }).addTo(map);
+
+      // Centerline
+      const centerline = [[65.5, -24.5], [64.1, -22.0], [43.5, -8.5], [42.8, -5.0], [42.1, -2.5], [41.3, 0.0], [40.1, 2.2], [39.2, 3.8]];
+      L.polyline(centerline, { color: '#fbbf24', weight: 2.5 }).addTo(map);
+
+      // Add Markers
+      LOCATIONS.forEach(loc => {
+        const icon = L.divIcon({
+          className: 'custom-eclipse-marker',
+          html: `<div id="marker-${loc.id}" class="w-8 h-8 rounded-full bg-slate-900 border border-amber-500/50 text-amber-400 flex items-center justify-center font-bold text-xs shadow-lg cursor-pointer hover:scale-110 transition-all">☉</div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        });
+
+        const marker = L.marker([loc.lat, loc.lng], { icon }).addTo(map);
+        marker.on('click', () => {
+          document.getElementById('location-select').value = loc.id;
+          switchLocation(loc.id);
+        });
+        markersMap[loc.id] = marker;
+      });
+    }
+
+    // Initialize Chart.js
+    function initChart() {
+      const ctx = document.getElementById('eclipseChart').getContext('2d');
+      chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: Array.from({length: 24}, (_, i) => `${i.toString().padStart(2, '0')}:00`),
+          datasets: [
+            {
+              label: 'Expected Solar Irradiance (W/m²)',
+              data: Array(24).fill(0),
+              borderColor: 'rgba(251, 191, 36, 0.4)',
+              borderWidth: 1.5,
+              borderDash: [4, 4],
+              pointRadius: 0,
+              yAxisID: 'yIrradiance',
+              tension: 0.3
+            },
+            {
+              label: 'Eclipse Irradiance (W/m²)',
+              data: Array(24).fill(0),
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.15)',
+              borderWidth: 2.5,
+              fill: true,
+              pointRadius: (ctx) => (ctx.dataIndex === selectedHour ? 6 : 0),
+              pointBackgroundColor: '#fbbf24',
+              yAxisID: 'yIrradiance',
+              tension: 0.3
+            },
+            {
+              label: 'Carbon Intensity (gCO₂/kWh)',
+              data: Array(24).fill(0),
+              borderColor: '#ef4444',
+              borderWidth: 2,
+              pointRadius: (ctx) => (ctx.dataIndex === selectedHour ? 6 : 0),
+              pointBackgroundColor: '#ef4444',
+              yAxisID: 'yCarbon',
+              tension: 0.35
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              labels: { color: '#94a3b8', font: { size: 10 } }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#64748b', font: { size: 9 } }, grid: { color: 'rgba(51, 65, 85, 0.3)' } },
+            yIrradiance: { type: 'linear', position: 'left', min: 0, max: 1000, ticks: { color: '#f59e0b', font: { size: 9 } } },
+            yCarbon: { type: 'linear', position: 'right', min: 100, max: 450, ticks: { color: '#f87171', font: { size: 9 } }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+    }
+
+    // Update UI Elements
+    async function updateDashboard() {
+      const forecast = await getForecast(currentLocation);
+      const hData = forecast.hourly[selectedHour];
+
+      // Update KPIs
+      document.getElementById('kpi-val-rad-drop').innerText = `-${hData.radDrop}`;
+      document.getElementById('kpi-peak-rad-drop').innerText = `-${forecast.maxRadDrop} W/m²`;
+
+      document.getElementById('kpi-val-pv-drop').innerText = `-${hData.pvDropPct}%`;
+      document.getElementById('kpi-peak-pv-drop').innerText = `-${forecast.maxPvDrop}%`;
+
+      document.getElementById('kpi-val-carbon').innerText = hData.actualCarbon;
+      document.getElementById('kpi-val-carbon-delta').innerText = hData.carbonInc > 0 ? `+${hData.carbonInc}` : '+0';
+      document.getElementById('kpi-peak-carbon').innerText = `+${forecast.maxCarbonInc} gCO₂/kWh`;
+
+      document.getElementById('kpi-val-thermal').innerText = `+${hData.thermalBackupMW.toLocaleString()}`;
+      document.getElementById('kpi-extra-co2').innerText = `+${forecast.extraCo2.toLocaleString()} Tons`;
+
+      // Update Time Display
+      document.getElementById('time-display').innerText = hData.timeLabel;
+      document.getElementById('time-slider').value = selectedHour;
+      document.getElementById('location-badge').innerText = currentLocation.name;
+
+      // Update Energy Mix Bar
+      const totalMW = hData.solarMW + (1800 + hData.thermalBackupMW) + 3200 + 1400 + 2800;
+      document.getElementById('mix-total-mw').innerText = `Total: ${totalMW.toLocaleString()} MW`;
+      document.getElementById('bar-solar').style.width = `${Math.round((hData.solarMW/totalMW)*100)}%`;
+      document.getElementById('bar-gas').style.width = `${Math.round(((1800+hData.thermalBackupMW)/totalMW)*100)}%`;
+
+      // Update Chart Data
+      chart.data.datasets[0].data = forecast.hourly.map(h => h.expectedDni);
+      chart.data.datasets[1].data = forecast.hourly.map(h => h.actualDni);
+      chart.data.datasets[2].data = forecast.hourly.map(h => h.actualCarbon);
+      chart.update();
+    }
+
+    async function switchLocation(locId) {
+      const found = LOCATIONS.find(l => l.id === locId);
+      if (found) {
+        currentLocation = found;
+        map.flyTo([found.lat, found.lng], 7, { duration: 1.0 });
+        await updateDashboard();
+      }
+    }
+
+    // Event Listeners
+    document.getElementById('location-select').addEventListener('change', (e) => {
+      switchLocation(e.target.value);
+    });
+
+    document.getElementById('time-slider').addEventListener('input', (e) => {
+      selectedHour = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      document.getElementById('play-icon').innerHTML = isPlaying 
+        ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' // Pause icon
+        : '<path d="M8 5v14l11-7z"/>'; // Play icon
+
+      if (isPlaying) {
+        playInterval = setInterval(() => {
+          selectedHour = (selectedHour + 1) % 24;
+          updateDashboard();
+        }, 800);
+      } else {
+        clearInterval(playInterval);
+      }
+    });
+
+    document.getElementById('btn-peak').addEventListener('click', () => {
+      selectedHour = 20;
+      updateDashboard();
+    });
+
+    // Start App
+    window.addEventListener('DOMContentLoaded', async () => {
+      initMap();
+      initChart();
+      await updateDashboard();
+    });
+  </script>
+</body>
+</html>
